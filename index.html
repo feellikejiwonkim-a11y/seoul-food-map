@@ -187,6 +187,28 @@ main.shell{padding-top:.8rem;gap:.8rem}aside #map{height:clamp(8.6rem,18dvh,11re
 @media(min-width:981px){aside{scrollbar-width:none}aside::-webkit-scrollbar{display:none}.detail{padding-top:.9rem}dl{gap:.72rem}}
 @media(max-width:760px){.menu:before{content:var(--menu-label,'대표 메뉴')}}
 
+
+@media(min-width:981px) and (max-width:1120px){
+ .filters{gap:.34rem}
+ .pill{font-size:.84rem;padding-inline:.55rem}
+ .pill svg:last-child{display:none}
+}
+.options.solo{grid-template-columns:1fr}
+.options.solo button{font-size:.94rem;min-height:3rem;padding-inline:1rem}
+.soloHelp,.soloNote{display:block;color:var(--sub);font-size:.82rem;line-height:1.65}
+.soloHelp{margin-top:1rem}
+.soloLabel{font-size:.76rem;font-weight:600;color:var(--green)}
+.name .soloLabel{display:block;margin-top:.16rem}
+.soloNote{margin-top:.25rem}
+@media(max-width:760px){
+ .filters{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.4rem}
+ .pill{grid-column:span 2;padding-inline:.35rem}
+ .pill:nth-child(n+4){grid-column:span 3}
+ .pill:nth-child(4):last-child{grid-column:span 6}
+ .pill[data-filter=solo] svg:first-child{display:inline}
+ .pill[data-filter=solo] span{max-width:none}
+ .pill span{min-width:0}
+}
 </style>
 </head>
 <body>
@@ -220,7 +242,7 @@ main.shell{padding-top:.8rem;gap:.8rem}aside #map{height:clamp(8.6rem,18dvh,11re
 <div id="sideDetail" class="card"></div>
 </aside>
 </main>
-<dialog id="filterBox" aria-labelledby="filterTitle"><div class="bar"><h2 id="filterTitle"></h2><button data-close aria-label="닫기"><i data-icon="x"></i></button></div><div id="filterContent"></div><div class="actions"><button id="clearFilter">선택 해제</button><button class="primary" id="apply"></button></div></dialog>
+<dialog id="filterBox" aria-labelledby="filterTitle"><div class="bar"><h2 id="filterTitle"></h2><button data-close aria-label="닫기"><i data-icon="x"></i></button></div><div id="filterContent"></div><div class="actions"><button id="clearFilter">선택 해제</button><button class="primary" id="apply" aria-live="polite"></button></div></dialog>
 <dialog id="sheet" aria-label="상세 정보"></dialog>
 <dialog id="bigMap" aria-label="큰 지도"></dialog>
 <div id="toast" role="status"></div>
@@ -262,6 +284,7 @@ const RIVER=[{"role":"outer","c":[[127.0252,37.5415],[127.0323,37.5408],[127.042
 const types={"chinese":"중식","asia":"아시아 요리","japan":"일식","west":"양식","cafe":"카페·디저트","snack":"분식·간식","soup":"국밥·탕·찌개","noodle":"면·만두","fish":"회·해산물","meat":"고기·구이","korea":"한식·백반","bar":"주점·바","course":"코스·다이닝","other":"기타","unknown":"분류 미정"};
 
 const paths={
+person:'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21v-1a8 6 0 0 1 16 0v1Z',
 list:'M8 6h13M8 12h13M8 18h13 M3 6h.4M3 12h.4M3 18h.4',
 save:'M6 3h12q1 0 1 1v17l-7-5-7 5V4q0-1 1-1Z',
 stack:'M12 3 2 8l10 5 10-5zM2 12l10 5 10-5M2 16l10 5 10-5',
@@ -316,15 +339,55 @@ const featured=[155,404,154,157,351,635,0,67,634,156,592,1042,1236,36,1320,1,4,1
 const normalize=s=>s.toLowerCase().replace(/\s+/g,'').normalize('NFC');
 const tags=[...new Set(P.flatMap(p=>p.tags))];
 const unique=a=>[...new Set(a)].sort((a,b)=>a.localeCompare(b,'ko'));
+// Matched district, name and neighborhood in the original list. Notes are estimates.
+const soloNotes={"강서구/유림 (닭도리탕)/염창동":"제외","강서구/신촌기사식당/방화동":"식사","강서구/원조나주곰탕/방화동":"식사","강서구/또순이네 마곡점/마곡동":"점심 된장찌개","강서구/방화동 교동짬뽕/방화3동":"식사","양천구/금정/목동":"식사","양천구/대복/목동":"식사","양천구/뚝심한우 목동점/목동":"제외","양천구/먹자대게/목동":"제외","양천구/미스차이나/신월동":"식사","양천구/범생이포차 신월본점/신월동":"제외","양천구/숲속도토리마을/신정동":"제외","양천구/안동돼지갈비/목동":"제외","양천구/양천칼국수/신정동":"식사","양천구/오목교곱창 목동본점/목동":"제외","양천구/오목찹쌀닭강정/신정동":"식사","양천구/옥천집/신정동":"식사","양천구/이용성 국수/목동":"식사","양천구/일미락/목동":"제외","양천구/진아구/신정동":"제외","양천구/철이네분식/신월동":"식사","양천구/홍봉자치즈굴림만두/신정동":"식사","양천구/황금오리농장/신정동":"제외","영등포구/대림동삼거리먼지막순대국/대림동":"식사","영등포구/정인면옥/여의도동":"식사","영등포구/함흥냉면/영등포동3가":"식사","영등포구/덕원/영등포동":"식사","영등포구/대문점/영등포동":"식사","영등포구/중앙참치식당/영등포동":"식사 카운터","영등포구/3일한우국밥/영등포동4가":"식사","영등포구/길풍식당/양평동":"식사","영등포구/나진국밥/영등포동 (영등포로 103)":"식사","영등포구/대관원/당산동":"식사","영등포구/동해반점/대림동":"식사","영등포구/뒤풀이/여의도동":"제외","영등포구/또순이네/양평동":"제외","영등포구/뽕씨네얼큰수제비/영등포동":"식사","영등포구/서울곰탕/영등포동3가":"식사","영등포구/화목순대국/여의도동":"식사","마포구/옥동식/서교동":"식사","마포구/일등식당/망원동":"식사","마포구/역전회관/염리동":"식사","마포구/히말라야어죽/도화동":"식사","마포구/교다이야/망원동":"식사","마포구/니시무라멘/동교동":"식사","마포구/마포옥/용강동":"식사","마포구/사루카메/연남동":"식사","마포구/서교난면방/서교동":"식사","마포구/야키토리 키유/도화동":"카운터","마포구/합정옥/합정동":"식사","마포구/일등집/대흥동 (대흥로28길)":"식사","마포구/다가이 상암점/상암동":"식사","마포구/망원동 막국수/망원동":"식사","마포구/상암순대국/망원동":"식사","마포구/원조 기사님분식/대흥동":"식사","마포구/원조신촌설렁탕/공덕동":"식사","마포구/진향/서교동 (월드컵북로1길)":"식사","서대문구/봉구네가마솥순대국/확인 필요":"식사","서대문구/연남동 편의방/연희동":"식사","서대문구/오향만두/연희동":"식사","중구/산수갑산/을지로 (을지로20길)":"식사","중구/서령/남대문로5가":"식사","중구/안동장/을지로3가":"식사","중구/필동면옥/필동·충무로":"식사","중구/남포면옥/을지로입구·다동":"식사","중구/평양면옥/장충동":"식사","중구/하동관/명동":"식사","중구/광화문 국밥/정동":"식사","중구/사랑방칼국수/충무로3가":"식사","중구/을지칼국수/을지로3가":"식사","중구/무교동북어국집/다동 (을지로1길)":"식사","중구/애성회관 한우곰탕/남대문로 (남대문로5길)":"식사","중구/완도전복/약수·신당":"전복죽","중구/평래옥/을지로3가":"식사","중구/해남순대국/신당동":"식사","동작구/마실/사당동":"1인 한상","동작구/미사키혼술/사당동 (동작대로25길)":"술집","동작구/충북순대 (충북원조순대국밥)/흑석동":"식사","동작구/대박김치찌개/신대방동":"식사","동작구/경성모밀/사당/이수":"식사","동작구/국수가/사당":"식사","동작구/명일칼국수/신대방":"식사","동작구/보성식당/사당":"식사","동작구/사이공리/노량진":"식사","동작구/서일순대국/신대방":"식사","동작구/서평면옥/신대방":"식사","동작구/소문난명품잔치국수/본동":"식사","동작구/진미순대/흑석동":"식사","종로구/용금옥/서촌·통인동":"식사","종로구/미진/광화문·종로1가":"식사","종로구/이문설농탕/인사동·견지동":"식사","종로구/개성만두 궁/인사동":"식사","종로구/명동닭한마리 본점/종로5가":"삼계탕","종로구/무구옥/원서동":"식사","종로구/삼청동수제비/삼청동":"식사","종로구/자하손만두/부암동":"식사","종로구/황생가칼국수/북촌·삼청동":"식사","종로구/방아다리감자국/효제동 일대 (종로39길)":"식사","종로구/계림삼계탕/종로5가":"식사","종로구/광화문 더덕순대/신문로 (새문안로5길)":"식사","종로구/장모님해장국/구기동":"식사","종로구/충무칼국수/창경궁로 123-5":"식사","종로구/화목순대국 (종로)/신문로 (새문안로5길)":"식사","관악구/고모네식당/신림동(신원시장)":"식사","관악구/남도음식전문점/행운동(서울대입구)":"1인 메뉴","관악구/논밭골/봉천동":"식사","관악구/완산정/행운동":"식사","관악구/장군집 본점/봉천동(봉천역)":"제외","관악구/전주익산(전주익산집)/신림동(원조민속순대타운 3층)":"제외","관악구/중화요리 팔공/신림동":"식사","관악구/쭈앤쭈 서울대본점/봉천동(샤로수길)":"식사","용산구/창성옥/용문동":"식사","용산구/남영돈/남영동":"제외","용산구/원대구탕/삼각지":"제외","용산구/안씨 막걸리/해방촌":"술집","용산구/대물섬/한남동":"제외","용산구/문배동육칼 본점/문배동·삼각지":"식사","용산구/이조순대국/원효로2가":"식사","용산구/평양집/삼각지":"내장곰탕","용산구/두리식당/청파로 273":"식사","용산구/산동만두/후암동":"식사","용산구/소소라면 닭꼬치/남영동":"술집","송파구/봉피양 방이점/방이동":"냉면","송파구/주은감자탕/삼전동":"해장국","송파구/옥돌현옥/문정동":"식사","송파구/유천냉면/풍납동":"식사","송파구/향호면옥/오금동":"식사","송파구/남경막국수/잠실동":"식사","송파구/토마루해물칼국수/잠실본동":"칼국수","송파구/함경도찹쌀순대/가락동":"식사","송파구/황도바지락칼국수/백제고분로 358":"식사","강남구/진미평양냉면/논현동":"식사","강남구/강남진해장/역삼동":"식사","강남구/미미면가/신사동":"식사","강남구/외고집설렁탕/삼성동":"식사","강남구/강남 원주추어탕/역삼동":"식사","강남구/나주곰탕우정집/역삼동":"식사","강남구/봉밀가/대치동":"식사","강남구/김수사/논현동 (2022년 영상과 주소 다름, 2025년 주소 기준)":"식사 카운터","강남구/현대순대국/논현동 (영동시장)":"식사","강남구/백암왕순대/논현동":"식사","서초구/영동설렁탕/잠원동":"식사","서초구/3대 삼계장인/서초동":"식사","서초구/스바루/방배동":"식사","서초구/임병주 산동 칼국수/서초동":"식사","서초구/강남따로국밥/잠원동":"식사","서초구/돈키돈까스/방배동":"식사","서초구/삼계탕 마을/반포동":"식사","서초구/서이축산/반포동(서래마을)":"제외","서초구/설눈/서초동":"식사","서초구/성천막국수 논현점/반포동":"식사","서초구/시골밥상/방배동":"식사","서초구/신이주신선물 유황오리/반포동":"제외","서초구/영동족발/양재동":"제외","서초구/우작설렁탕/서초동":"식사","서초구/원조마산할매아구찜/잠원동":"제외","서초구/잡어와묵은지/서초동":"제외","서초구/장수식당/반포동(서래마을)":"제외","서초구/한성돈까스/잠원동":"식사","동대문구/성천막국수 답십리점/답십리동":"식사","동대문구/영화장/이문동":"식사","동대문구/어머니대성집/용두동·신설동":"식사","동대문구/블루호프/장안동":"술집","동대문구/순대국집/하정로4길 12":"식사","동대문구/안동집/제기동 (경동시장 신관)":"식사","동대문구/장원닭한마리/전농동·답십리 일대, 정확한 동 확인 필요":"제외","동대문구/회기호프/회기동":"술집","마포구/쑨송/망원동":"제외","중구/지지타운/을지로":"제외","중구/을지하옥/을지로3가":"제외","중구/을지로화랑/을지로":"제외","중구/청산중화요리/신당동":"제외","중구/페닌슐라/롯데호텔 본점":"제외","동작구/돈박집/사당동 남성역, 이수역 근처":"제외","종로구/고기튀김/종로":"제외","종로구/손정보쌈 종로/삼일대로15길 24":"제외","용산구/심야식당 기억/해방촌(신흥시장)":"제외","용산구/키노메/원효로89길 8":"제외","강남구/봉금/도산대로11길 31-10 1층":"제외","강남구/이식일사/신논현역 근처":"제외","성동구/엘릿/성수동 뚝섬역, 숲역 근처":"제외"};
+const soloOptions={meal:'혼밥',any:'혼자 가기 좋은 곳',break:'카페·혼술'};
+// These minimums only apply to the named noodle dish, not the whole menu.
+const soloAlternatives={"서초구/경파/서운로 226 지하1층": ["고추볶음짜장", "짬뽕"], "동대문구/홍릉각/약령시로 90": ["육미간짜장", "굴짬뽕"]};
+function soloCandidate(p){
+ if(p.coll)return null;
+ const key=[p.gu,p.name,p.dong].join('/'),note=soloNotes[key];
+ const menu=normalize(p.menu),main=normalize(p.main);
+ if(note==='제외'||/(?:혼밥|혼술|혼자|1인)(?:입장|식사|주문|방문)?(?:불가|금지|어려|안됨)|한마리단위/.test(menu))return null;
+ const meal=why=>({kind:'meal',label:'혼밥 후보',why});
+ const stop=(label,why)=>({kind:'break',label,why});
+ // A fraction such as 0.5인분 does not indicate a minimum party size.
+ const party=/(?:^|[^\d.])(?:[2-9]|\d{2,}|두|세|네)(?:인|명)/;
+ if(party.test(menu)){
+  const pair=soloAlternatives[key];
+  if(!pair)return null;
+  const [groupDish,singleDish]=pair;
+  const items=menu.split('/');
+  if(!items.some(x=>x.includes(groupDish)&&party.test(x))||!items.some(x=>x.includes(singleDish)&&!party.test(x)))return null;
+  return meal(groupDish+'은 2인 기준이에요. '+singleDish+' 단품을 기준으로 골랐어요.');
+ }
+ if(/혼밥/.test(menu))return meal('메뉴 기록에 혼밥이 언급돼요.');
+ if(/혼술/.test(menu))return stop('혼술 후보','메뉴 기록에 혼술이 언급돼요.');
+ if(note==='카운터'||note==='식사 카운터')return {kind:note==='카운터'?'break':'meal',label:'카운터석',why:'기존 목록에 카운터 좌석이 기록돼 있어요.'};
+ if(/1인(?:세트|한상|정식|메뉴|식사)/.test(menu)){
+  if(/생맥주|막걸리|야키토리/.test(menu))return stop('혼술 후보','술과 함께 즐기는 1인 세트가 기록돼 있어요.');
+  return meal('메뉴 기록에 1인 구성이 있어요.');
+ }
+ if(note==='술집')return stop('혼술 후보','기존 목록의 혼자 방문 추천을 참고했어요.');
+ if(note)return meal(note==='식사'?'기존 목록의 혼밥 분류를 참고했어요.':'기존 목록의 ‘'+note+'’ 기준이에요. 단품 주문 여부를 확인해 주세요.');
+ if(p.type==='cafe'&&/커피|라떼|카페|싱글컵|베이글|크로와상|소금빵|케이크/.test(menu))
+  return stop('카페·간식','커피나 간식 메뉴를 기준으로 골랐어요.');
+ if(p.type==='bar'&&/칵테일|위스키/.test(main)&&!/디너|병|보틀/.test(menu))return stop('혼술 후보','칵테일이나 위스키 메뉴를 기준으로 골랐어요.');
+ if(!main||/코스|오마카세|전골|대관|무한리필|한마리|한판|모둠회|추가주문|사이드|후식|인분이상|안주|주점|술집/.test(menu)||/사시미|봉초밥|짜장떡볶이/.test(main))return null;
+ if(/국밥|해장국|순[대댓]국|곰탕|설렁탕|추어탕|삼계탕|갈비탕|도가니탕|육개장|닭개장|백반|비빔밥|덮밥|볶음밥|솥밥|김밥|냉면|국수|칼국시|수제비|밀면|라멘|라면|우동|소바|모밀|츠케멘|짜장|자장면|짬뽕|돈까스|돈카츠|히레카츠|로스카츠|카츠동|규동|텐동|카이센동|사케동|포케|초밥|샌드위치|버거/.test(main))
+  return meal('한 그릇이나 단품으로 먹기 좋은 대표 메뉴를 기준으로 골랐어요.');
+ return null;
+}
 P.forEach((p,i)=>{
  p.i=i;p.key=[p.gu,p.name,p.dong,i].join('/');
  p.region=(p.dong||'').replace(p.gu,'').replace(/\(.*?\)/g,' ').trim().split(/[ ,·/]/)[0];
  if(!p.region||/확인|미상|불명|^동네$/.test(p.region))p.region='동네 미상';
  p.chk=/확인|미확인/.test(p.flags+p.dong+p.menu+p.name)||p.type==='unknown'||(!p.main&&!p.coll);
  p.rank=featured.includes(i)?featured.indexOf(i):100+groups.indexOf(p.grp)*100+(p.type==='unknown'?40:0)-p.tags.length;
- p.hay=normalize([p.name,p.gu,p.dong,p.menu,p.grp,p.flags,p.main,types[p.type],...p.tags,...p.tags.map(label),...p.refs.map(r=>r[0])].join(' '));
+ p.solo=soloCandidate(p);
+ p.hay=normalize([p.solo?'혼자 방문 '+p.solo.label+(p.solo.kind==='meal'?' 혼밥':''):'',p.name,p.gu,p.dong,p.menu,p.grp,p.flags,p.main,types[p.type],...p.tags,...p.tags.map(label),...p.refs.map(r=>r[0])].join(' '));
 });
-const defaults=()=>({gu:'',dong:'',food:[],sources:[],groups:[],extra:[]});
+const defaults=()=>({gu:'',dong:'',food:[],sources:[],groups:[],solo:'',extra:[]});
 let f=defaults(),tab='all',page=0,selected=null,results=[],pending,boxKey,mapVisible=true;
 const size=40,mobile=matchMedia('(max-width: 980px)'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
 let saved=new Set();
@@ -337,6 +400,7 @@ function matches(p,a,skip=''){
  (skip==='food'||!a.food.length||a.food.includes(p.type))&&
  (skip==='groups'||!a.groups.length||a.groups.includes(p.grp))&&
  (skip==='sources'||!a.sources.length||a.sources.some(t=>p.tags.includes(t)))&&
+ (skip==='solo'||!a.solo||p.solo&&(a.solo==='any'||a.solo===p.solo.kind))&&
  (skip==='extra'||a.extra.every(k=>tests[k][1](p)))&&
  terms.every(t=>p.hay.includes(t));
 }
@@ -354,7 +418,7 @@ function row(p){
  const badges=[p.ad?'광고':'',p.old?'과거 영상':'',p.flags.includes('출처확인')?'출처 확인 필요':''].filter(Boolean);
  return `<div class="item ${selected===p.i?'on':''}" id="r${p.i}">
  <button class="line entry" data-id="${p.i}" aria-pressed="${selected===p.i}">
- <span class="name">${dish(p)}<span><b>${esc(p.name)}</b>${badges.length?'<small>'+badges.join(' · ')+'</small>':''}</span></span>
+ <span class="name">${dish(p)}<span><b>${esc(p.name)}</b>${p.solo?'<span class="soloLabel">'+p.solo.label+'</span>':''}${badges.length?'<small>'+badges.join(' · ')+'</small>':''}</span></span>
  <span class="place">${esc(p.gu)}<small>${esc(dong)}</small></span>
  <span class="type"><span>${esc(types[p.type])}</span></span>
  <span class="menu ${!p.main?'muted':''}">${esc(p.coll?p.menu||'내용 확인 필요':omitMenu(p))}</span>
@@ -370,6 +434,7 @@ function details(p){
  <div class="addr">${icon('pin',15)}<span>${esc(p.gu)}${p.dong?' · '+esc(p.dong.replace(p.gu+' ','')):''}</span></div>
  <dl>${line('음식 종류',types[p.type])}${line(p.coll?'소개 메뉴':'대표 메뉴','<strong>'+esc(p.coll?p.menu||'확인 필요':omitMenu(p))+'</strong>')}
  ${!p.coll&&p.menu&&p.main!==p.menu?line('메뉴 원문',esc(p.menu)):''}
+ ${p.solo?line('혼자 방문','<strong class="soloLabel">'+p.solo.label+'</strong> '+esc(p.solo.why)+'<span class="soloNote">1인 이용 조건은 매장 확인이 필요해요.</span>'):''}
  ${line('출처',`<div class="tags">${p.tags.map(t=>'<span>'+sourceIcon(t)+esc(label(t))+'</span>').join('')}</div>`)}
  ${line('원본 분류',esc(p.grp))}${p.tags.includes('핵심12')?line('선정 기준','두 목록에서 공통으로 꼽은 12곳 중 하나'):''}${p.refs.length?line('관련 링크','<div class="refs">'+p.refs.map(([t,u])=>link(u,t)).join('')+'</div>'):''}</dl>
  ${warnings.length?'<div class="warning">'+warnings.map(esc).join('<br>')+'</div>':''}
@@ -387,12 +452,13 @@ function showDetail(){
  $('sideDetail').hidden=selected===null;
  $('sideDetail').innerHTML=selected===null?'':details(P[selected]);
 }
-const filterDefs={gu:['pin','지역'],food:['food','음식 종류'],sources:['source','출처'],extra:['more','상세 필터']};
+const filterDefs={gu:['pin','지역'],food:['food','음식 종류'],sources:['source','출처'],solo:['person','혼자 방문'],extra:['more','상세 필터']};
 function controls(){
- const names={gu:f.dong||f.gu,food:types[f.food[0]],sources:label(f.sources[0])||f.groups[0],extra:''};
+ const names={gu:f.dong||f.gu,food:types[f.food[0]],sources:label(f.sources[0])||f.groups[0],solo:soloOptions[f.solo],extra:''};
  $('filters').innerHTML=Object.entries(filterDefs).map(([k,[ic,title]])=>{
-  const n=k==='sources'?f.sources.length+f.groups.length:k==='gu'?+!!f.gu:f[k].length;
-  return `<button class="pill" data-filter="${k}" aria-label="${title} 필터" aria-pressed="${!!n}">${icon(ic,17)}<span>${esc(names[k]||title)}</span>${n>(k==='extra'?0:1)?'<em>'+n+'</em>':''}${k==='extra'?'':icon('down',14)}</button>`;
+  if(k==='solo'&&tab==='posts')return '';
+  const n=k==='sources'?f.sources.length+f.groups.length:Array.isArray(f[k])?f[k].length:Number(Boolean(f[k]));
+  return `<button class="pill" data-filter="${k}" aria-haspopup="dialog" aria-label="${title} 필터${names[k]?' · '+esc(names[k]):''}" aria-pressed="${!!n}">${icon(ic,17)}<span>${esc(names[k]||title)}</span>${n>(k==='extra'?0:1)?'<em>'+n+'</em>':''}${k==='extra'?'':icon('down',14)}</button>`;
  }).join('');
  $('reset').hidden=!terms.length&&!Object.keys(f).some(k=>f[k].length);
  document.querySelectorAll('[data-tab]').forEach(el=>el.setAttribute('aria-pressed',el.dataset.tab===tab));
@@ -441,7 +507,7 @@ function drawOptions(){
  function options(k,keys,title,display=x=>x){
   const count={},pool=P.filter(p=>matches(p,a,k));
   for(const p of pool){
-   const values={gu:[p.gu],dong:[p.region],sources:p.tags,food:[p.type],groups:[p.grp],extra:[]}[k];
+   const values={gu:[p.gu],dong:[p.region],sources:p.tags,food:[p.type],groups:[p.grp],solo:p.solo?['any',p.solo.kind]:[],extra:[]}[k];
    for(const v of values)count[v]=(count[v]||0)+1;
   }
   return '<h3>'+title+'</h3><div class="options '+k+'">'+keys.map(v=>{
@@ -456,6 +522,10 @@ function drawOptions(){
  }
  if(boxKey==='food')s=options('food',Object.keys(types),'음식 종류 · 여러 개 선택 가능',k=>types[k]);
  if(boxKey==='sources')s=options('groups',groups,'원본 분류')+options('sources',tags,'출처 이름 · 여러 개 선택 가능',label);
+ if(boxKey==='solo'){
+  s=options('solo',['meal','any','break'],'한 가지를 선택하세요',k=>soloOptions[k])+
+   '<p class="soloHelp">‘혼자 가기 좋은 곳’에는 혼밥과 카페·혼술 후보가 모두 포함돼요. 메뉴와 좌석 기록을 바탕으로 골랐으며, 실제 1인 주문 가능 여부는 매장에 확인해 주세요.</p>';
+ }
  if(boxKey==='extra')s=options('extra',Object.keys(tests),'표시 조건',k=>tests[k][0]);
  $('filterContent').innerHTML=s;$('filterContent').scrollTop=old;
  $('apply').textContent=fmt(P.filter(p=>matches(p,a)).length)+'건 보기';
