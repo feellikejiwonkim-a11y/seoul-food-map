@@ -173,7 +173,6 @@ main.shell{padding-top:.8rem;gap:.8rem}aside #map{height:clamp(8.6rem,18dvh,11re
 #toast{white-space:nowrap}
 }
 @media(max-width:1080px){kbd{display:none}}
-@media(max-width:420px){.pill{font-size:.78rem;padding:0 .46rem}.pill:nth-child(4) svg{display:none}.filters{gap:.26rem}.entry{padding-left:.75rem;grid-template-columns:2.45rem minmax(0,1fr) auto;gap:.34rem .52rem}.dish{width:2.45rem;height:2.45rem;border-radius:.76rem}.name b{font-size:.99rem}.type span{font-size:.69rem}.options button{font-size:.79rem}}
 @media(prefers-color-scheme:dark){
 :root{--page:#101012;--panel:#1e1e21;--frost:#1e1e21ee;--ink:#f8f8fa;--sub:#b6b6bf;--faint:#9b9ba2;--edge:#343438;--soft:#2c2c30;--hover:#252529;--accent:#ff885e;--hot:#ff7043;--tint:#392820;--shadow:0 0 0 1px #ffffff0e;--warning:#efc17d;--warnbg:#362e20;--blue:#85bfff;--green:#6edeac}
 .dish{background:color-mix(in srgb,currentColor 17%,#222);filter:brightness(1.7)}.primary{color:#201916}#map{background:#2b333a}.leaflet-tile-pane{filter:invert(.91) hue-rotate(165deg) saturate(.65)}.cluster span{text-shadow:0 0 3px black;color:white}
@@ -205,10 +204,10 @@ main.shell{padding-top:.8rem;gap:.8rem}aside #map{height:clamp(8.6rem,18dvh,11re
  .pill{grid-column:span 2;padding-inline:.35rem}
  .pill:nth-child(n+4){grid-column:span 3}
  .pill:nth-child(4):last-child{grid-column:span 6}
- .pill[data-filter=solo] svg:first-child{display:inline}
  .pill[data-filter=solo] span{max-width:none}
  .pill span{min-width:0}
 }
+@media(max-width:420px){.pill{font-size:.78rem;padding:0 .32rem}.filters{gap:.26rem}.entry{padding-left:.75rem;grid-template-columns:2.45rem minmax(0,1fr) auto;gap:.34rem .52rem}.dish{width:2.45rem;height:2.45rem;border-radius:.76rem}.name b{font-size:.99rem}.type span{font-size:.69rem}.options button{font-size:.79rem}}
 </style>
 </head>
 <body>
@@ -363,6 +362,7 @@ function soloCandidate(p){
  }
  if(/혼밥/.test(menu))return meal('메뉴 기록에 혼밥이 언급돼요.');
  if(/혼술/.test(menu))return stop('혼술 후보','메뉴 기록에 혼술이 언급돼요.');
+ if(/혼술/.test(p.name)&&!note)return stop('혼술 후보','상호에 ‘혼술’이 들어간 곳이에요.');
  if(note==='카운터'||note==='식사 카운터')return {kind:note==='카운터'?'break':'meal',label:'카운터석',why:'기존 목록에 카운터 좌석이 기록돼 있어요.'};
  if(/1인(?:세트|한상|정식|메뉴|식사)/.test(menu)){
   if(/생맥주|막걸리|야키토리/.test(menu))return stop('혼술 후보','술과 함께 즐기는 1인 세트가 기록돼 있어요.');
